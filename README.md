@@ -130,6 +130,25 @@ router.Use(authclient.GinMiddleware(authMiddleware))
 - API keys are validated against auth-service and cached for 5 minutes
 - API keys return synthetic claims with `tenant_id` and `scopes` from the key configuration
 
+### Saved user signatures (documents and approvals)
+
+auth-api keeps one signature per user. A service prints it on a PDF with `SignatureClient`:
+
+```go
+sigs := authclient.NewSignatureClient(cfg.AuthURL, cfg.InternalServiceKey, nil) // one per service
+
+png, version, err := sigs.UserSignatureInTenant(ctx, tenantID, approverID)
+// png == nil and err == nil: the user has no signature, print a blank line.
+// err != nil: auth-api did not answer after 3 attempts; print a blank line too, never fail the document.
+_ = version // changes on every replacement; use it in any cache key of your own
+
+// Drop the cached copy when the user replaces or deletes their signature:
+// subscribe to authclient.EventUserSignatureUpdated and call
+authclient.InvalidateUserSignature(userID)
+```
+
+I keep the image in memory only (LRU keyed by user, checked against the version) and cache the lookup for at most 5 minutes. Retries are bounded (3 attempts, exponential backoff with jitter) and an expired link is renewed automatically.
+
 ## Features
 
 - ✅ JWKS fetching and caching with automatic refresh

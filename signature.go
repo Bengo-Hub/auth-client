@@ -113,13 +113,13 @@ func InvalidateUserSignature(userID string) {
 	}
 }
 
-// Invalidate drops one user's cached signature and metadata from this client.
+// Invalidate drops one user's cached metadata from this client. The image stays: it is only
+// served when its version matches fresh metadata, so an unchanged signature is not downloaded again.
 func (c *SignatureClient) Invalidate(userID string) {
 	userID = strings.TrimSpace(userID)
 	if userID == "" {
 		return
 	}
-	c.images.Remove(userID)
 	for _, k := range c.meta.Keys() {
 		if strings.HasSuffix(k, "|"+userID) {
 			c.meta.Remove(k)

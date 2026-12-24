@@ -98,8 +98,26 @@ type Claims struct {
 	ServiceName string   `json:"service_name,omitempty"` // e.g., "ordering-service", "logistics-service"
 	Permissions []string `json:"permissions,omitempty"`  // Canonical permission codes
 	IsService   bool     `json:"is_service,omitempty"`   // true if this is a service account, not a user
+	// IsTenantApp is set for a tenant's own App key (auth-api App type "tenant"). Such a key is a
+	// service caller (IsService) but acts for its own tenant only, within its scopes; it is never a
+	// trusted internal service. Use TrustedService for "an internal caller may skip this check".
+	IsTenantApp bool `json:"is_tenant_app,omitempty"`
 
 	jwt.RegisteredClaims
+}
+
+// TrustedService reports an internal service caller: a service account that is not a tenant's
+// own App key. A check that lets services through (RBAC, outlet limits) should use this, not
+// IsService, which a tenant's App key also has.
+func (c *Claims) TrustedService() bool {
+	return c != nil && c.IsService && !c.IsTenantApp
+}
+
+// ActsForAnyTenant reports a caller that may name the tenant it acts for in a header or the body:
+// the signed platform-owner claim only (platform App keys carry it through the superuser role).
+// Every other caller, a tenant's App key included, acts for its own tenant.
+func (c *Claims) ActsForAnyTenant() bool {
+	return c != nil && c.IsPlatformOwner
 }
 
 // UserID returns the user ID as UUID.

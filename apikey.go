@@ -38,6 +38,10 @@ const (
 	apiKeyRejectedTTL = 30 * time.Second
 )
 
+// AppTypeTenant is the `service` auth-api's key validation returns for a tenant's own App key
+// (its App type); a platform App returns "platform" and carries the superuser role.
+const AppTypeTenant = "tenant"
+
 // APIKeyValidationResult contains the full result of API key validation.
 type APIKeyValidationResult struct {
 	ClientID             string         `json:"client_id"`
@@ -220,6 +224,7 @@ func (r *APIKeyValidationResult) ToClaims() *Claims {
 		Roles:                r.Roles,
 		ServiceName:          r.Service,
 		IsService:            r.Service != "",
+		IsTenantApp:          r.Service == AppTypeTenant && !isPlatformOwner,
 		IsPlatformOwner:      isPlatformOwner,
 		SubscriptionPlan:     r.SubscriptionPlan,
 		SubscriptionFeatures: r.SubscriptionFeatures,

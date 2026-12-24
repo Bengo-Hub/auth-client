@@ -164,6 +164,15 @@ I keep the image in memory only (LRU keyed by user, checked against the version)
 
 An App can act for one outlet of its business (auth-api sets it when a business joins another as an outlet). Key validation then returns `outlet_id`, `APIKeyValidationResult.ToClaims()` puts it in `Claims.OutletID`, and a client_credentials token carries the same `outlet_id` claim. A service therefore scopes such a key exactly as it scopes a user signed in to that outlet. Keys without an outlet are unchanged.
 
+### A tenant's App key is not a trusted service (v0.22.0)
+
+auth-api returns an App's type as its `service`, so every App key has `IsService`, a tenant's own included. From v0.22.0 a tenant's App key also has `Claims.IsTenantApp`, and two helpers say what a check usually means:
+
+- `claims.TrustedService()`: an internal service caller, never a tenant's App key. Use it where a check lets services through (RBAC, outlet limits).
+- `claims.ActsForAnyTenant()`: the signed platform-owner claim only. Use it where the caller may name the tenant in a header or the body. Platform App keys have it through the superuser role.
+
+`authMiddleware.WithService("inventory")` makes the middleware accept a tenant's App key only with a scope for that service (`inventory:...` or `*`); any other tenant key gets 403 `key has no scope for inventory`. Platform keys and user tokens are unaffected, and a middleware without `WithService` behaves as before.
+
 ## Configuration
 
 ```go

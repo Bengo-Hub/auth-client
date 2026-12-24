@@ -19,6 +19,28 @@ const claimsContextKey contextKey = "auth_claims"
 type AuthMiddleware struct {
 	validator       *Validator
 	apiKeyValidator *APIKeyValidator
+	// service, when set, is the service this middleware guards: a tenant's App key then needs a
+	// scope for it (WithService).
+	service string
+}
+
+// WithService names the service this middleware guards. A tenant's own App key is then accepted
+// only with a scope for it ("<service>:..." or "*"), so a key made for one service (The Nook's
+// site key, scoped to notifications) cannot be used on another. Platform keys and user tokens
+// are unaffected.
+func (a *AuthMiddleware) WithService(name string) *AuthMiddleware {
+	a.service = strings.TrimSpace(name)
+	return a
+}
+
+// scopeCovers reports whether one of the scopes grants the service.
+func scopeCovers(scopes []string, service string) bool {
+	for _, s := range scopes {
+		if s == "*" || s == service || strings.HasPrefix(s, service+":") {
+			return true
+		}
+	}
+	return false
 }
 
 // NewAuthMiddleware creates a new instance with JWT validator only.
@@ -62,6 +84,12 @@ func (a *AuthMiddleware) RequireAuth(next http.Handler) http.Handler {
 					claims := result.ToClaims()
 					// Store client_id in Subject for API keys
 					claims.Subject = result.ClientID
+					if a.service != "" && claims.IsTenantApp && !scopeCovers(result.Scopes, a.service) {
+						w.Header().Set("Content-Type", "application/json")
+						w.WriteHeader(http.StatusForbidden)
+						_ = json.NewEncoder(w).Encode(map[string]any{"error": "key has no scope for " + a.service, "code": "forbidden"})
+						return
+					}
 					ctx := context.WithValue(r.Context(), claimsContextKey, claims)
 					next.ServeHTTP(w, r.WithContext(ctx))
 					return

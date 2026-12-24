@@ -69,6 +69,24 @@ func TestTenantAppKey(t *testing.T) {
 	}
 }
 
+func TestScopeCovers(t *testing.T) {
+	for _, c := range []struct {
+		scopes []string
+		want   bool
+	}{
+		{[]string{"notifications:write"}, true},
+		{[]string{"notifications"}, true},
+		{[]string{"*"}, true},
+		{[]string{"treasury:*"}, false},
+		{[]string{"notificationsx:write"}, false},
+		{nil, false},
+	} {
+		if got := ScopeCovers(c.scopes, "notifications"); got != c.want {
+			t.Errorf("ScopeCovers(%v) = %v, want %v", c.scopes, got, c.want)
+		}
+	}
+}
+
 func TestClaimsTrustHelpersNil(t *testing.T) {
 	var c *Claims
 	if c.TrustedService() || c.ActsForAnyTenant() {

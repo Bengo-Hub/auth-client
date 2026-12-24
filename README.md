@@ -171,7 +171,7 @@ auth-api returns an App's type as its `service`, so every App key has `IsService
 - `claims.TrustedService()`: an internal service caller, never a tenant's App key. Use it where a check lets services through (RBAC, outlet limits).
 - `claims.ActsForAnyTenant()`: the signed platform-owner claim only. Use it where the caller may name the tenant in a header or the body. Platform App keys have it through the superuser role.
 
-`authMiddleware.WithService("inventory")` makes the middleware accept a tenant's App key only with a scope for that service (`inventory:...` or `*`); any other tenant key gets 403 `key has no scope for inventory`. Platform keys and user tokens are unaffected, and a middleware without `WithService` behaves as before.
+`authMiddleware.WithService("inventory")` makes the middleware accept a tenant's App key only with a scope for that service (`inventory:...` or `*`); any other tenant key gets 403 `key has no scope for inventory`. Platform keys and user tokens are unaffected, and a middleware without `WithService` behaves as before. A service that validates keys on its own path applies the same rule with `authclient.ScopeCovers(result.Scopes, "notifications")` (v0.22.1).
 
 ## Configuration
 

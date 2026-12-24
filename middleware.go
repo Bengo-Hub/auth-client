@@ -33,8 +33,9 @@ func (a *AuthMiddleware) WithService(name string) *AuthMiddleware {
 	return a
 }
 
-// scopeCovers reports whether one of the scopes grants the service.
-func scopeCovers(scopes []string, service string) bool {
+// ScopeCovers reports whether one of an App key's scopes grants the service ("<service>",
+// "<service>:..." or "*"). A service with its own key path uses it as WithService does.
+func ScopeCovers(scopes []string, service string) bool {
 	for _, s := range scopes {
 		if s == "*" || s == service || strings.HasPrefix(s, service+":") {
 			return true
@@ -84,7 +85,7 @@ func (a *AuthMiddleware) RequireAuth(next http.Handler) http.Handler {
 					claims := result.ToClaims()
 					// Store client_id in Subject for API keys
 					claims.Subject = result.ClientID
-					if a.service != "" && claims.IsTenantApp && !scopeCovers(result.Scopes, a.service) {
+					if a.service != "" && claims.IsTenantApp && !ScopeCovers(result.Scopes, a.service) {
 						w.Header().Set("Content-Type", "application/json")
 						w.WriteHeader(http.StatusForbidden)
 						_ = json.NewEncoder(w).Encode(map[string]any{"error": "key has no scope for " + a.service, "code": "forbidden"})

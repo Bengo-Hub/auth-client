@@ -160,6 +160,10 @@ I keep the image in memory only (LRU keyed by user, checked against the version)
 - ✅ Thread-safe key caching with singleflight deduplication
 - ✅ `SyncUser` method for syncing identities across services
 
+### Outlet-bound App keys (v0.21.1)
+
+An App can act for one outlet of its business (auth-api sets it when a business joins another as an outlet). Key validation then returns `outlet_id`, `APIKeyValidationResult.ToClaims()` puts it in `Claims.OutletID`, and a client_credentials token carries the same `outlet_id` claim. A service therefore scopes such a key exactly as it scopes a user signed in to that outlet. Keys without an outlet are unchanged.
+
 ## Configuration
 
 ```go

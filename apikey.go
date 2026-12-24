@@ -54,6 +54,10 @@ type APIKeyValidationResult struct {
 	// ValidateAPIKeyResponse.Environment); "production" for a plain bng_* APIKey, which has no
 	// environment concept of its own.
 	Environment string `json:"environment"`
+	// OutletID is set when the App acts for one outlet only (auth-api appoutlet, e.g. a merged
+	// business's own site). ToClaims carries it into Claims.OutletID, so a service scopes the key
+	// the same way it scopes a user signed in to that outlet.
+	OutletID string `json:"outlet_id,omitempty"`
 }
 
 // NewAPIKeyValidator creates a new API key validator.
@@ -211,6 +215,7 @@ func (r *APIKeyValidationResult) ToClaims() *Claims {
 	return &Claims{
 		TenantID:             r.TenantID,
 		TenantSlug:           r.TenantSlug,
+		OutletID:             r.OutletID,
 		Scope:                r.Scopes,
 		Roles:                r.Roles,
 		ServiceName:          r.Service,

@@ -76,3 +76,24 @@ func TestInvalidateAPIKeyHashReachesEveryValidator(t *testing.T) {
 		t.Fatal("both validators must refetch after a broadcast invalidation")
 	}
 }
+
+// An App bound to one outlet (a merged business's site) reaches services as that outlet's caller.
+func TestAPIKeyOutletReachesClaims(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("X-API-Key") == "outlet" {
+			_, _ = w.Write([]byte(`{"tenant_id":"t1","outlet_id":"o1","scopes":["a"]}`))
+			return
+		}
+		_, _ = w.Write([]byte(`{"tenant_id":"t1","scopes":["a"]}`))
+	}))
+	defer srv.Close()
+	v := NewAPIKeyValidator(srv.URL, srv.Client())
+	r, err := v.ValidateAPIKeyFull(context.Background(), "outlet")
+	if err != nil || r.OutletID != "o1" || r.ToClaims().GetOutletID() != "o1" {
+		t.Fatalf("outlet app: %+v %v", r, err)
+	}
+	r, err = v.ValidateAPIKeyFull(context.Background(), "whole")
+	if err != nil || r.ToClaims().GetOutletID() != "" {
+		t.Fatalf("whole-business app: %+v %v", r, err)
+	}
+}
